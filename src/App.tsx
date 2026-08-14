@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   ArrowUpRight,
@@ -34,6 +34,7 @@ import ContactPage from '@/pages/contact';
 import StoryPage from '@/pages/story';
 import PolicyPage from '@/pages/policy';
 import ProductDetailPage from '@/pages/product-detail';
+import OrderHistoryPage from '@/pages/order-history';
 import { AnnouncementBar } from '@/components/announcement-bar';
 import { SearchModal } from '@/components/search-modal';
 import { CartDrawer } from '@/components/cart-drawer';
@@ -101,6 +102,7 @@ function Navbar({
           <a data-testid="link-collection" className="nav-link" href="#collection">Collection</a>
           <Link data-testid="link-about" className="nav-link" href="/story">Our Story</Link>
           <Link data-testid="link-track" className="nav-link" href="/track-order">Track Order</Link>
+          <Link data-testid="link-orders" className="nav-link" href="/orders">My Orders</Link>
           <Link data-testid="link-contact" className="nav-link" href="/contact">Contact</Link>
         </nav>
 
@@ -138,6 +140,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
         <a href="#collection" onClick={onClose} className="font-display text-5xl italic leading-none hover:opacity-60">Collection</a>
         <Link href="/story" onClick={onClose} className="font-display text-5xl italic leading-none hover:opacity-60">Our Story</Link>
         <Link href="/track-order" onClick={onClose} className="font-display text-5xl italic leading-none hover:opacity-60">Track Order</Link>
+        <Link href="/orders" onClick={onClose} className="font-display text-5xl italic leading-none hover:opacity-60">My Orders</Link>
         <Link href="/contact" onClick={onClose} className="font-display text-5xl italic leading-none hover:opacity-60">Contact Us</Link>
         <Link href="/policy" onClick={onClose} className="font-display text-5xl italic leading-none hover:opacity-60">Policies</Link>
       </nav>
@@ -490,7 +493,7 @@ function Footer() {
 function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [cart, setCart] = useState<Product[]>([]);
+  const [cart, setCart] = useState<Product[]>(() => db.getCart());
   const [lastAdded, setLastAdded] = useState('');
   
   const [products, setProducts] = useState<Product[]>([]);
@@ -509,6 +512,38 @@ function Home() {
     const handleDbChange = () => reloadProducts();
     window.addEventListener('arbab_db_change', handleDbChange);
     return () => window.removeEventListener('arbab_db_change', handleDbChange);
+  }, []);
+
+  // Sync cart with the shared persisted cart (for reorder / cross-page additions)
+  const cartJsonRef = useRef('');
+  useEffect(() => {
+    const handleCartChange = () => {
+      const next = db.getCart();
+      const serialized = JSON.stringify(next);
+      if (serialized !== cartJsonRef.current) {
+        cartJsonRef.current = serialized;
+        setCart(next);
+      }
+    };
+    window.addEventListener('arbab_cart_change', handleCartChange);
+    return () => window.removeEventListener('arbab_cart_change', handleCartChange);
+  }, []);
+
+  const lastCartJson = useRef('');
+  useEffect(() => {
+    const serialized = JSON.stringify(cart);
+    if (serialized !== lastCartJson.current) {
+      lastCartJson.current = serialized;
+      db.setCart(cart);
+    }
+  }, [cart]);
+
+  // Open cart drawer if redirected here after a "Reorder" action
+  useEffect(() => {
+    if (sessionStorage.getItem('arbab_open_cart') === '1') {
+      sessionStorage.removeItem('arbab_open_cart');
+      setCartOpen(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -619,6 +654,7 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/admin" component={AdminPage} />
         <Route path="/track-order" component={TrackOrderPage} />
+        <Route path="/orders" component={OrderHistoryPage} />
         <Route path="/contact" component={ContactPage} />
         <Route path="/story" component={StoryPage} />
         <Route path="/policy" component={PolicyPage} />

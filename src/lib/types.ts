@@ -25,7 +25,7 @@ export type OrderItem = {
   image: string;
 };
 
-export type PaymentMethod = 'COD' | 'CARD';
+export type PaymentMethod = 'COD' | 'CARD' | 'JAZZCASH' | 'EASYPAISA';
 export type PaymentStatus = 'PENDING' | 'PAID';
 export type OrderStatus = 'PENDING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
 
@@ -42,6 +42,7 @@ export type Order = {
   totalAmount: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  paymentRef?: string;
   orderStatus: OrderStatus;
   notes?: string;
   createdAt: string;

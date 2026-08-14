@@ -5,6 +5,7 @@ const ORDERS_KEY = 'arbab_orders_v1';
 const SUBSCRIBERS_KEY = 'arbab_subscribers_v1';
 const REVIEWS_KEY = 'arbab_reviews_v1';
 const ANNOUNCEMENT_KEY = 'arbab_announcement_v1';
+const CART_KEY = 'arbab_cart_v1';
 
 export const INITIAL_PRODUCTS: Product[] = [
   {
@@ -212,7 +213,31 @@ function notifyChange() {
   window.dispatchEvent(new Event('arbab_db_change'));
 }
 
+function notifyCartChange() {
+  window.dispatchEvent(new Event('arbab_cart_change'));
+}
+
 export const db = {
+  // CART (shared across pages)
+  getCart(): Product[] {
+    try {
+      const data = localStorage.getItem(CART_KEY);
+      return data ? JSON.parse(data) : [];
+    } catch {
+      return [];
+    }
+  },
+
+  setCart(items: Product[]): void {
+    localStorage.setItem(CART_KEY, JSON.stringify(items));
+    notifyCartChange();
+  },
+
+  addToCart(items: Product[]): void {
+    const current = this.getCart();
+    this.setCart([...current, ...items]);
+  },
+
   // PRODUCTS
   getProducts(): Product[] {
     try {
@@ -284,6 +309,11 @@ export const db = {
       o.orderNumber.toUpperCase() === cleanNum &&
       o.customerPhone.includes(cleanPhone)
     );
+  },
+
+  getOrdersByPhone(phone: string): Order[] {
+    const cleanPhone = phone.trim();
+    return this.getOrders().filter(o => o.customerPhone.includes(cleanPhone));
   },
 
   saveOrders(orders: Order[]): void {

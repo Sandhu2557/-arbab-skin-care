@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRoute, Link, useLocation } from 'wouter';
 import { db, formatPKR } from '@/lib/db';
 import { Product, Review } from '@/lib/types';
@@ -50,7 +50,7 @@ export default function ProductDetailPage() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
-  const [cartItems, setCartItems] = useState<Product[]>([]);
+  const [cartItems, setCartItems] = useState<Product[]>(() => db.getCart());
 
   const loadData = () => {
     if (productId) {
@@ -71,6 +71,29 @@ export default function ProductDetailPage() {
     window.addEventListener('arbab_db_change', handleDbChange);
     return () => window.removeEventListener('arbab_db_change', handleDbChange);
   }, [productId]);
+
+  const cartJsonRef = useRef('');
+  useEffect(() => {
+    const handleCartChange = () => {
+      const next = db.getCart();
+      const serialized = JSON.stringify(next);
+      if (serialized !== cartJsonRef.current) {
+        cartJsonRef.current = serialized;
+        setCartItems(next);
+      }
+    };
+    window.addEventListener('arbab_cart_change', handleCartChange);
+    return () => window.removeEventListener('arbab_cart_change', handleCartChange);
+  }, []);
+
+  const lastCartJson = useRef('');
+  useEffect(() => {
+    const serialized = JSON.stringify(cartItems);
+    if (serialized !== lastCartJson.current) {
+      lastCartJson.current = serialized;
+      db.setCart(cartItems);
+    }
+  }, [cartItems]);
 
   if (!product) {
     return (
