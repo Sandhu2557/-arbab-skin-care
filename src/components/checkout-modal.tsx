@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Product, PaymentMethod } from '@/lib/types';
 import { db, formatPKR } from '@/lib/db';
-import { X, Check, Truck, CreditCard, ShieldCheck, ArrowRight, PhoneCall } from 'lucide-react';
+import { X, Check, Truck, CreditCard, ShieldCheck, ArrowRight, PhoneCall, Wallet } from 'lucide-react';
 
 interface CheckoutModalProps {
   items: Product[];
@@ -37,6 +37,8 @@ export function CheckoutModal({ items, onClose, onSuccess }: CheckoutModalProps)
   const [city, setCity] = useState('Lahore');
   const [postalCode, setPostalCode] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
+  const [walletPhone, setWalletPhone] = useState('');
+  const [walletTxnId, setWalletTxnId] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -56,6 +58,12 @@ export function CheckoutModal({ items, onClose, onSuccess }: CheckoutModalProps)
     e.preventDefault();
     if (!name || !phone || !address || !city) {
       alert('Please complete all required delivery fields.');
+      return;
+    }
+
+    const isWallet = paymentMethod === 'JAZZCASH' || paymentMethod === 'EASYPAISA';
+    if (isWallet && !walletPhone) {
+      alert(`Please enter your ${paymentMethod === 'JAZZCASH' ? 'JazzCash' : 'Easypaisa'} mobile number.`);
       return;
     }
 
@@ -82,6 +90,7 @@ export function CheckoutModal({ items, onClose, onSuccess }: CheckoutModalProps)
         totalAmount: total,
         paymentMethod,
         paymentStatus: paymentMethod === 'CARD' ? 'PAID' : 'PENDING',
+        paymentRef: isWallet ? `${walletPhone}${walletTxnId ? ' / TID ' + walletTxnId : ''}` : undefined,
         orderStatus: 'PENDING',
         notes
       });
@@ -276,7 +285,85 @@ export function CheckoutModal({ items, onClose, onSuccess }: CheckoutModalProps)
                       <p className="text-[10px] text-[hsl(var(--muted-foreground))]">Pay securely via Stripe</p>
                     </div>
                   </label>
+
+                  <label
+                    onClick={() => setPaymentMethod('JAZZCASH')}
+                    className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-all ${
+                      paymentMethod === 'JAZZCASH'
+                        ? 'border-[hsl(var(--primary))] bg-[hsl(var(--accent)/.05)] ring-1 ring-[hsl(var(--primary))]'
+                        : 'border-[hsl(var(--border))] hover:border-[hsl(var(--accent)/.4)]'
+                    }`}
+                  >
+                    <input type="radio" name="payment" checked={paymentMethod === 'JAZZCASH'} readOnly className="sr-only" />
+                    <div className="grid h-9 w-9 place-items-center rounded-full bg-rose-100 text-rose-800">
+                      <Wallet size={18} />
+                    </div>
+                    <div>
+                      <p className="font-mono text-xs font-bold text-[hsl(var(--accent))]">JazzCash</p>
+                      <p className="text-[10px] text-[hsl(var(--muted-foreground))]">Pay instantly via JazzCash Wallet</p>
+                    </div>
+                  </label>
+
+                  <label
+                    onClick={() => setPaymentMethod('EASYPAISA')}
+                    className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-all ${
+                      paymentMethod === 'EASYPAISA'
+                        ? 'border-[hsl(var(--primary))] bg-[hsl(var(--accent)/.05)] ring-1 ring-[hsl(var(--primary))]'
+                        : 'border-[hsl(var(--border))] hover:border-[hsl(var(--accent)/.4)]'
+                    }`}
+                  >
+                    <input type="radio" name="payment" checked={paymentMethod === 'EASYPAISA'} readOnly className="sr-only" />
+                    <div className="grid h-9 w-9 place-items-center rounded-full bg-violet-100 text-violet-800">
+                      <Wallet size={18} />
+                    </div>
+                    <div>
+                      <p className="font-mono text-xs font-bold text-[hsl(var(--accent))]">Easypaisa</p>
+                      <p className="text-[10px] text-[hsl(var(--muted-foreground))]">Pay instantly via Easypaisa Wallet</p>
+                    </div>
+                  </label>
                 </div>
+
+                {/* Wallet payment instructions + inputs */}
+                {(paymentMethod === 'JAZZCASH' || paymentMethod === 'EASYPAISA') && (
+                  <div className="mt-4 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 space-y-4">
+                    <div className={`flex items-center gap-2 rounded-xl p-3 font-mono text-[10px] border ${
+                      paymentMethod === 'JAZZCASH' ? 'bg-rose-50 text-rose-900 border-rose-200' : 'bg-violet-50 text-violet-900 border-violet-200'
+                    }`}>
+                      <ShieldCheck size={14} className="shrink-0" />
+                      <span>
+                        Transfer {formatPKR(total)} to our {paymentMethod === 'JAZZCASH' ? 'JazzCash' : 'Easypaisa'} account{' '}
+                        <strong>0300-1234567 (Arbab Skin Care)</strong>, then enter your wallet number & transaction ID below.
+                      </span>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="block font-mono text-[10px] uppercase tracking-[.12em] text-[hsl(var(--muted-foreground))]">
+                          Your {paymentMethod === 'JAZZCASH' ? 'JazzCash' : 'Easypaisa'} Mobile Number *
+                        </label>
+                        <input
+                          type="tel"
+                          placeholder="0300-1234567"
+                          value={walletPhone}
+                          onChange={e => setWalletPhone(e.target.value)}
+                          className="mt-1 w-full rounded-xl border border-[hsl(var(--border))] bg-transparent px-3.5 py-2.5 text-xs text-[hsl(var(--accent))] outline-none focus:border-[hsl(var(--primary))]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-mono text-[10px] uppercase tracking-[.12em] text-[hsl(var(--muted-foreground))]">
+                          Transaction ID (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 0123456789"
+                          value={walletTxnId}
+                          onChange={e => setWalletTxnId(e.target.value)}
+                          className="mt-1 w-full rounded-xl border border-[hsl(var(--border))] bg-transparent px-3.5 py-2.5 text-xs text-[hsl(var(--accent))] outline-none focus:border-[hsl(var(--primary))]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Submit Button */}
@@ -289,7 +376,9 @@ export function CheckoutModal({ items, onClose, onSuccess }: CheckoutModalProps)
                   ? 'Processing Order...'
                   : paymentMethod === 'COD'
                   ? `Place Order · ${formatPKR(total)} (Cash on Delivery)`
-                  : `Proceed to Card Payment · ${formatPKR(total)}`}
+                  : paymentMethod === 'CARD'
+                  ? `Proceed to Card Payment · ${formatPKR(total)}`
+                  : `Place Order · ${formatPKR(total)} (${paymentMethod === 'JAZZCASH' ? 'JazzCash' : 'Easypaisa'})`}
               </button>
             </form>
           </div>
@@ -316,9 +405,14 @@ export function CheckoutModal({ items, onClose, onSuccess }: CheckoutModalProps)
               <p className="text-[hsl(var(--muted-foreground))]">{address}, {city}</p>
               
               <div className="mt-4 flex items-center justify-between border-t border-[hsl(var(--border))] pt-3 font-mono">
-                <span>Payment: <strong>{paymentMethod === 'COD' ? 'Cash on Delivery' : 'Card Paid'}</strong></span>
+                <span>Payment: <strong>{paymentMethod === 'COD' ? 'Cash on Delivery' : paymentMethod === 'CARD' ? 'Card Paid' : paymentMethod === 'JAZZCASH' ? 'JazzCash' : 'Easypaisa'}</strong></span>
                 <span className="font-bold text-[hsl(var(--primary))]">{formatPKR(total)}</span>
               </div>
+              {(paymentMethod === 'JAZZCASH' || paymentMethod === 'EASYPAISA') && walletPhone && (
+                <p className="mt-3 text-[10px] text-[hsl(var(--muted-foreground))]">
+                  Wallet: {walletPhone}{walletTxnId ? ` · TID ${walletTxnId}` : ''} — we will verify your transfer before dispatching.
+                </p>
+              )}
             </div>
 
             <p className="mt-6 text-xs text-[hsl(var(--muted-foreground))]">
