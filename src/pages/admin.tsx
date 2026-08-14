@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent, type ChangeEvent } from 'react';
+import { useState, useEffect, lazy, Suspense, type FormEvent, type ChangeEvent } from 'react';
 import { db, formatPKR } from '@/lib/db';
 import { Product, Order, Subscriber, Review, Announcement } from '@/lib/types';
 import {
@@ -24,13 +24,15 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 
+const AdminAnalytics = lazy(() => import('@/components/admin-analytics'));
+
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
 
   // Dashboard Data State
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'ORDERS' | 'PRODUCTS' | 'REVIEWS' | 'ANNOUNCEMENT' | 'SUBSCRIBERS'>('OVERVIEW');
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'ORDERS' | 'PRODUCTS' | 'REVIEWS' | 'ANNOUNCEMENT' | 'SUBSCRIBERS' | 'ANALYTICS'>('OVERVIEW');
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -232,7 +234,7 @@ export default function AdminPage() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[hsl(var(--border))] pb-4">
           <div className="flex flex-wrap gap-2">
-            {(['OVERVIEW', 'ORDERS', 'PRODUCTS', 'REVIEWS', 'ANNOUNCEMENT', 'SUBSCRIBERS'] as const).map(tab => (
+            {(['OVERVIEW', 'ORDERS', 'PRODUCTS', 'REVIEWS', 'ANNOUNCEMENT', 'SUBSCRIBERS', 'ANALYTICS'] as const).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -665,6 +667,12 @@ export default function AdminPage() {
               </table>
             </div>
           </div>
+        )}
+        {/* ANALYTICS */}
+        {activeTab === 'ANALYTICS' && (
+          <Suspense fallback={<div className="mt-8 p-10 text-center font-mono text-[10px] uppercase tracking-[.16em] text-[hsl(var(--muted-foreground))]">Loading analytics…</div>}>
+            <AdminAnalytics orders={orders} />
+          </Suspense>
         )}
       </main>
 
