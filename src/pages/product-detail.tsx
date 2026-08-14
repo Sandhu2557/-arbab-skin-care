@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { CheckoutModal } from '@/components/checkout-modal';
 import { ReviewModal } from '@/components/review-modal';
+import { CartDrawer } from '@/components/cart-drawer';
 
 const PAKISTAN_CITIES = [
   'Lahore',
@@ -47,6 +48,7 @@ export default function ProductDetailPage() {
   const [added, setAdded] = useState(false);
   const [selectedCity, setSelectedCity] = useState('Lahore');
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [cartItems, setCartItems] = useState<Product[]>([]);
 
@@ -112,7 +114,7 @@ export default function ProductDetailPage() {
             Arbab
           </Link>
           <button
-            onClick={handleAddToCart}
+            onClick={() => setIsCartOpen(true)}
             className="flex items-center gap-2 rounded-full bg-[hsl(var(--accent))] px-4 py-2 font-mono text-[10px] uppercase tracking-[.16em] text-[hsl(var(--background))]"
           >
             <ShoppingBag size={14} /> {cartItems.length > 0 ? `${cartItems.length} in Bag` : 'Bag'}
@@ -417,6 +419,27 @@ export default function ProductDetailPage() {
           items={cartItems}
           onClose={() => setIsCheckoutOpen(false)}
           onSuccess={() => setCartItems([])}
+        />
+      )}
+
+      {/* Shopping Bag Drawer */}
+      {isCartOpen && (
+        <CartDrawer
+          items={cartItems}
+          onClose={() => setIsCartOpen(false)}
+          onRemove={(id) => {
+            const index = cartItems.findIndex(item => item.id === id);
+            if (index !== -1) {
+              const newCart = [...cartItems];
+              newCart.splice(index, 1);
+              setCartItems(newCart);
+            }
+          }}
+          onClear={() => setCartItems([])}
+          onProceedCheckout={() => {
+            setIsCartOpen(false);
+            setIsCheckoutOpen(true);
+          }}
         />
       )}
     </div>
